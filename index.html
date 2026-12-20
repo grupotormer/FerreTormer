@@ -2900,64 +2900,6 @@
       
       var r2 = await proxyAppSheetFetch(TABLA_DETALLES, 'Add', detalleRows, 'es-SV');      
       if (!r2.ok) throw new Error('Detalles HTTP ' + r2.status);      
-
-      if (email) {
-        try {
-          var empRes = await proxyAppSheetFetch('DATOS EMPRESA', 'Find', [], 'en-US');
-          var empRows = empRes.ok ? await empRes.json() : [];
-          var emp = (Array.isArray(empRows) && empRows[0]) ? empRows[0] : {};
-          var webhookUrl = String(emp.URLmake || '').trim();
-          if (webhookUrl) {
-            var fromEmail = String(emp.CorreoPreventas || 'noreply@gtormer.com').trim();
-            var logoUrl = 'https://ferre-tormer.gtormer.com/Logoferre.png';
-            var itemsHtml = items.map(function(it) {
-              var sub = (Number(it.precio || 0) * Number(it.qty || 0)).toFixed(2);
-              return '<tr>' +
-                '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">' + it.qty + '</td>' +
-                '<td style="padding:8px;border-bottom:1px solid #e2e8f0;">' + String(it.nombre || '').replace(/</g, '&lt;') + '</td>' +
-                '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">$' + Number(it.precio || 0).toFixed(2) + '</td>' +
-                '<td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;">$' + sub + '</td>' +
-                '</tr>';
-            }).join('');
-            var htmlBody =
-              '<div style="font-family:Arial,Helvetica,sans-serif;background:#f8fafc;padding:20px 10px;margin:0;color:#0f172a;">' +
-              '<div style="max-width:650px;margin:0 auto;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;padding:20px;">' +
-              '<table style="width:100%;border-collapse:collapse;border-bottom:2px solid #0f172a;margin-bottom:14px;"><tr>' +
-              '<td style="padding-bottom:10px;"><img src="' + logoUrl + '" alt="Ferre Tormer" style="max-width:160px;max-height:70px;display:block;" /></td>' +
-              '<td style="padding-bottom:10px;text-align:right;font-size:11.5px;line-height:1.45;">' +
-              '<strong>Juan Carlos Torres García — Ferre Tormer</strong><br/>NIT: 0507-271277-101-0 | NRC: 337461-3<br/>Tel: +503 7119 0621 | info@gtormer.com</td>' +
-              '</tr></table>' +
-              '<h2 style="margin:0 0 6px;font-size:20px;color:#0f172a;">Comprobante de Pedido Recibido</h2>' +
-              '<p style="margin:0 0 14px;font-size:12.5px;color:#475569;">ID del Pedido: <strong>' + orderId + '</strong> | Fecha: ' + new Date().toLocaleString('es-SV') + '</p>' +
-              '<table style="width:100%;border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:14px;font-size:12.5px;"><tr>' +
-              '<td style="padding:10px;width:50%;vertical-align:top;"><strong>DATOS DEL CLIENTE</strong><br/>Nombre: ' + String(nombre).replace(/</g, '&lt;') + '<br/>Identificación: ' + String(ident).replace(/</g, '&lt;') + '<br/>Teléfono: ' + String(telefono).replace(/</g, '&lt;') + '<br/>Correo: ' + String(email).replace(/</g, '&lt;') + '</td>' +
-              '<td style="padding:10px;width:50%;vertical-align:top;"><strong>MÉTODO E INFORMACIÓN DE ENTREGA</strong><br/>Método: ' + String(deliveryMethod || 'Recoger en Tienda').replace(/</g, '&lt;') + '<br/>Notas: ' + String(notas || 'N/A').replace(/</g, '&lt;') + '</td>' +
-              '</tr></table>' +
-              '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;">' +
-              '<thead><tr style="background:#f1f5f9;"><th style="padding:8px;text-align:center;">CANT.</th><th style="padding:8px;text-align:left;">DESCRIPCIÓN DEL PRODUCTO</th><th style="padding:8px;text-align:right;">PRECIO UNIT.</th><th style="padding:8px;text-align:right;">SUBTOTAL</th></tr></thead>' +
-              '<tbody>' + itemsHtml + '</tbody></table>' +
-              '<div style="text-align:right;font-size:13px;border-top:2px solid #0f172a;padding-top:10px;">' +
-              '<div>Subtotal Productos: $' + Number(subTotal || 0).toFixed(2) + '</div>' +
-              '<div>Costo de Envío: $' + Number(costoEnvio || 0).toFixed(2) + '</div>' +
-              '<div style="font-size:16px;font-weight:700;margin-top:4px;">Total del Pedido: $' + Number(totalFinal || 0).toFixed(2) + '</div></div>' +
-              '<div style="margin-top:18px;padding-top:12px;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#475569;">' +
-              '<strong>¡Gracias por comprar en Ferre Tormer!</strong><br/>Si tiene alguna consulta, contáctenos vía WhatsApp al +503 7119 0621 o a info@gtormer.com.<br/>' +
-              '<span style="font-size:11px;color:#94a3b8;">www.ferre-tormer.gtormer.com</span></div></div></div>';
-            fetch(webhookUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                from: fromEmail,
-                to: email,
-                subject: 'Comprobante de Pedido Recibido — #' + orderId,
-                text: 'Gracias por tu pedido #' + orderId + ' en Ferre Tormer. Total: $' + Number(totalFinal || 0).toFixed(2),
-                html: htmlBody,
-                category: 'preventa'
-              })
-            }).catch(function() {});
-          }
-        } catch (e) {}
-      }
       
       // Generar y descargar comprobante (archivo descargable)
       const clientData = {
