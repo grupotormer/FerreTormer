@@ -1127,20 +1127,14 @@
   <p id="toast-message" class="text-sm font-medium"></p>      
 </div>      
       
-<script src="config/config.js"></script>
 <script>      
   /* ════════════════════════════════      
      CONFIGURACIÓN APPSHEET      
   ════════════════════════════════ */      
-  // Verificar credenciales
-  if (typeof APPSHEET_APP_ID === 'undefined' || typeof APPSHEET_ACCESS_KEY === 'undefined') {
-    console.error('CRITICAL: AppSheet credentials not found. Ensure config/config.js is correctly loaded.');
-    alert('Error de configuración: No se encontraron las credenciales de la API.');
-  } else if (APPSHEET_APP_ID.includes('YOUR_APP_ID') || APPSHEET_ACCESS_KEY.includes('YOUR_ACCESS_KEY')) {
-    console.warn('WARNING: AppSheet credentials are using placeholder values.');
-  }
-
-  const APPSHEET_BASE = 'https://api.appsheet.com/api/v2/apps/' + (typeof APPSHEET_APP_ID !== 'undefined' ? APPSHEET_APP_ID : '') + '/tables';
+  const PROXY_URL = 'https://tormer-api-proxy.kevinanttorres.workers.dev';
+  const APPSHEET_BASE = (typeof APPSHEET_APP_ID !== 'undefined' && APPSHEET_APP_ID)
+    ? ('https://api.appsheet.com/api/v2/apps/' + APPSHEET_APP_ID + '/tables')
+    : '';
       
   const TABLA_SKU      = 'stock';      
   const TABLA_PEDIDOS  = 'Orders';      
