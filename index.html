@@ -1270,7 +1270,9 @@
   var productsLoaded     = false;
   var addressLoaded      = false;
   var currentProducts    = []; // Los productos que se muestran actualmente (después de filtros extra) 
-  var cart               = {};      
+  var cart               = (function(){
+    try { return JSON.parse(localStorage.getItem('ft_cart_v1') || '{}') || {}; } catch (e) { return {}; }
+  })();      
   var activeCategory     = 'all';      
   var categoriesToShow   = 5;
   var groupsObserver     = null;
@@ -1301,6 +1303,7 @@
     }
     if (id === 'catalogo' && !productsLoaded) {
       loadProducts();
+    updateCartBadge();
     }
      
     // Requerimiento 1: Iniciar arriba 
@@ -2049,6 +2052,7 @@
   }      
       
   function updateCartBadge() {      
+    try { localStorage.setItem('ft_cart_v1', JSON.stringify(cart)); } catch (e) {}
     var total = Object.values(cart).reduce(function(a, i){ return a + i.qty; }, 0);      
     ['cart-badge','cart-badge-mobile'].forEach(function(id) {      
       var b = document.getElementById(id);      
@@ -3072,6 +3076,7 @@
       openSidebar();   
     }
     loadProducts();
+    updateCartBadge();
     try {
       var params = new URLSearchParams(window.location.search);
       var dteParam = (params.get('dte') || '').trim();
