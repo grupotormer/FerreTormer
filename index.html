@@ -3080,12 +3080,20 @@
     try {
       var params = new URLSearchParams(window.location.search);
       var dteParam = (params.get('dte') || '').trim();
+      var pedParam = (params.get('pedido') || '').trim();
       if (dteParam) {
         showSection('consultar-dte');
         var dteInput = document.getElementById('dte-search-id');
         if (dteInput) {
           dteInput.value = dteParam;
           checkDteStatus();
+        }
+      } else if (pedParam) {
+        showSection('estado-pedido');
+        var pedInput = document.getElementById('order-search-id');
+        if (pedInput) {
+          pedInput.value = pedParam;
+          checkOrderStatus();
         }
       }
     } catch (e) {}
