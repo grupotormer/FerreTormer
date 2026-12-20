@@ -3003,39 +3003,55 @@
     resEl.innerHTML = '<div class="text-center py-6 text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>Buscando DTE de la preventa...</div>';
 
     try {
-      var headers = { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' };
-      var body = JSON.stringify({ Action: 'Find', Properties: { Locale: 'en-US' }, Rows: [] });
-
-      var [pvRes, detRes] = await Promise.all([
-        fetch(APPSHEET_BASE + '/Preventa/Action', { method: 'POST', headers: headers, body: body }),
-        fetch(APPSHEET_BASE + '/DETALLE_PREVENTA/Action', { method: 'POST', headers: headers, body: body })
-      ]);
-
-      if (!pvRes.ok || !detRes.ok) {
-        throw new Error('No se pudo consultar la información en este momento.');
-      }
-
-      var preventas = await pvRes.json();
-      var detalles = await detRes.json();
-      var q = txId.toLowerCase();
-
-      var pv = (Array.isArray(preventas) ? preventas : []).find(function(p) {
-        return String(p.IDTransacion || '').trim().toLowerCase() === q;
-      });
-      var dets = (Array.isArray(detalles) ? detalles : []).filter(function(d) {
-        return String(d.IDTransaccion || d.IDTransacion || '').trim().toLowerCase() === q;
-      });
-
-      if ((!pv && !dets.length) || String(pv?.Estado || '').trim().toLowerCase() === 'anulado' || /-ANUL(-\d+)?$/i.test(txId)) {
-        resEl.innerHTML = '<div class="p-4 rounded bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm">No se encontraron resultados. Revisa tu correo por si el documento fue anulado.</div>';
-        return;
-      }
-
+      var pv = null;
+      var dets = [];
       var facturas = [];
-      dets.forEach(function(d) {
-        var num = String(d.NumeroDeFactura || '').trim();
-        if (num && facturas.indexOf(num) === -1) facturas.push(num);
-      });
+      var isAnulado = /-ANUL(-\d+)?$/i.test(txId);
+
+      if (typeof PROXY_URL !== 'undefined' && PROXY_URL) {
+        var pRes = await fetch(PROXY_URL.replace(/\/+$/, '') + '/api/dte?id=' + encodeURIComponent(txId));
+        if (!pRes.ok) throw new Error('No se pudo consultar la información en este momento.');
+        var pData = await pRes.json();
+        if (!pData.found || pData.anulado || isAnulado) {
+          resEl.innerHTML = '<div class="p-4 rounded bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm">No se encontraron resultados. Revisa tu correo por si el documento fue anulado.</div>';
+          return;
+        }
+        pv = { IDTransacion: pData.id, FECHA: pData.fecha, NombreDelCliente: pData.cliente };
+        facturas = Array.isArray(pData.facturas) ? pData.facturas : [];
+      } else {
+        var headers = { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' };
+        var body = JSON.stringify({ Action: 'Find', Properties: { Locale: 'en-US' }, Rows: [] });
+
+        var [pvRes, detRes] = await Promise.all([
+          fetch(APPSHEET_BASE + '/Preventa/Action', { method: 'POST', headers: headers, body: body }),
+          fetch(APPSHEET_BASE + '/DETALLE_PREVENTA/Action', { method: 'POST', headers: headers, body: body })
+        ]);
+
+        if (!pvRes.ok || !detRes.ok) {
+          throw new Error('No se pudo consultar la información en este momento.');
+        }
+
+        var preventas = await pvRes.json();
+        var detalles = await detRes.json();
+        var q = txId.toLowerCase();
+
+        pv = (Array.isArray(preventas) ? preventas : []).find(function(p) {
+          return String(p.IDTransacion || '').trim().toLowerCase() === q;
+        });
+        dets = (Array.isArray(detalles) ? detalles : []).filter(function(d) {
+          return String(d.IDTransaccion || d.IDTransacion || '').trim().toLowerCase() === q;
+        });
+
+        if ((!pv && !dets.length) || String(pv?.Estado || '').trim().toLowerCase() === 'anulado' || isAnulado) {
+          resEl.innerHTML = '<div class="p-4 rounded bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm">No se encontraron resultados. Revisa tu correo por si el documento fue anulado.</div>';
+          return;
+        }
+
+        dets.forEach(function(d) {
+          var num = String(d.NumeroDeFactura || '').trim();
+          if (num && facturas.indexOf(num) === -1) facturas.push(num);
+        });
+      }
 
       var html = '<div class="border rounded-lg p-5 bg-gray-50">';
       html += '<div class="flex justify-between items-center border-b pb-3 mb-4">';
