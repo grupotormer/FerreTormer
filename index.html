@@ -3008,8 +3008,9 @@
       var facturas = [];
       var isAnulado = /-ANUL(-\d+)?$/i.test(txId);
 
-      if (typeof PROXY_URL !== 'undefined' && PROXY_URL) {
-        var pRes = await fetch(PROXY_URL.replace(/\/+$/, '') + '/api/dte?id=' + encodeURIComponent(txId));
+      var dteProxy = (typeof PROXY_URL !== 'undefined' && PROXY_URL) ? PROXY_URL : 'https://tormer-api-proxy.kevinanttorres.workers.dev';
+      if (dteProxy) {
+        var pRes = await fetch(dteProxy.replace(/\/+$/, '') + '/api/dte?id=' + encodeURIComponent(txId));
         if (!pRes.ok) throw new Error('No se pudo consultar la información en este momento.');
         var pData = await pRes.json();
         if (!pData.found || pData.anulado || isAnulado) {
