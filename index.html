@@ -1135,6 +1135,19 @@
   const APPSHEET_BASE = (typeof APPSHEET_APP_ID !== 'undefined' && APPSHEET_APP_ID)
     ? ('https://api.appsheet.com/api/v2/apps/' + APPSHEET_APP_ID + '/tables')
     : '';
+  function proxyAppSheetFetch(table, action, rows, locale) {
+    return fetch(PROXY_URL + '/api/appsheet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        scope: 'tormer',
+        table: table,
+        action: action || 'Find',
+        rows: rows || [],
+        properties: { Locale: locale || 'es-SV' }
+      })
+    });
+  }
       
   const TABLA_SKU      = 'stock';      
   const TABLA_PEDIDOS  = 'Orders';      
@@ -1381,11 +1394,7 @@
     const deptSelect = document.getElementById('customer-dept');  
       
     try {  
-      const response = await fetch(APPSHEET_BASE + '/' + TABLA_DEPTOS + '/Action', {  
-        method: 'POST',  
-        headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },  
-        body: JSON.stringify({ Action: 'Find', Properties: { Locale: 'es-SV' }, Rows: [] })  
-      });  
+      const response = await proxyAppSheetFetch(TABLA_DEPTOS, 'Find', [], 'es-SV');  
         
       if (!response.ok) throw new Error('Error al cargar departamentos.');  
         
@@ -1481,11 +1490,7 @@
     document.getElementById('no-results').classList.add('hidden');      
       
     try {      
-      var response = await fetch(APPSHEET_BASE + '/' + TABLA_SKU + '/Action', {      
-        method: 'POST',      
-        headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },      
-        body: JSON.stringify({ Action: 'Find', Properties: { Locale: 'es-SV' }, Rows: [] })      
-      });      
+      var response = await proxyAppSheetFetch(TABLA_SKU, 'Find', [], 'es-SV');      
       if (!response.ok) throw new Error('HTTP ' + response.status + ': ' + await response.text());      
       var data = await response.json();      
       var rawProducts = Array.isArray(data) ? data : (data.Rows || []);
@@ -2127,11 +2132,7 @@
     resultEl.classList.remove('hidden');   
    
     try {   
-      const resOrders = await fetch(APPSHEET_BASE + '/' + TABLA_PEDIDOS + '/Action', {   
-        method: 'POST',   
-        headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },   
-        body: JSON.stringify({ Action: 'Find', Properties: { Locale: 'es-SV' }, Rows: [] })   
-      });   
+      const resOrders = await proxyAppSheetFetch(TABLA_PEDIDOS, 'Find', [], 'es-SV');   
    
       if (!resOrders.ok) throw new Error('Error al conectar con el servidor (Pedidos).');   
          
@@ -2146,11 +2147,7 @@
           </div>`;   
       } else {   
         // Fetch Details  
-        const resDetails = await fetch(APPSHEET_BASE + '/' + TABLA_DETALLES + '/Action', {  
-          method: 'POST',  
-          headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },  
-          body: JSON.stringify({ Action: 'Find', Properties: { Locale: 'es-SV' }, Rows: [] })  
-        });  
+        const resDetails = await proxyAppSheetFetch(TABLA_DETALLES, 'Find', [], 'es-SV');  
         if (!resDetails.ok) throw new Error('Error al conectar con el servidor (Detalles).');  
         const dataDetails = await resDetails.json();  
         const rowsDetails = Array.isArray(dataDetails) ? dataDetails : (dataDetails.Rows || []);  
@@ -2884,11 +2881,7 @@
         rowPedido[COL_PED_CANTON]    = '';
       }
       
-      var r1 = await fetch(APPSHEET_BASE + '/' + TABLA_PEDIDOS + '/Action', {      
-        method: 'POST',      
-        headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },      
-        body: JSON.stringify({ Action: 'Add', Properties: { Locale: 'es-SV' }, Rows: [rowPedido] })      
-      });      
+      var r1 = await proxyAppSheetFetch(TABLA_PEDIDOS, 'Add', [rowPedido], 'es-SV');      
       if (!r1.ok) throw new Error('Pedido HTTP ' + r1.status);      
       
       var detalleRows = items.map(function(item, idx) {      
@@ -2901,11 +2894,7 @@
         return row;      
       });      
       
-      var r2 = await fetch(APPSHEET_BASE + '/' + TABLA_DETALLES + '/Action', {      
-        method: 'POST',      
-        headers: { 'ApplicationAccessKey': APPSHEET_ACCESS_KEY, 'Content-Type': 'application/json' },      
-        body: JSON.stringify({ Action: 'Add', Properties: { Locale: 'es-SV' }, Rows: detalleRows })      
-      });      
+      var r2 = await proxyAppSheetFetch(TABLA_DETALLES, 'Add', detalleRows, 'es-SV');      
       if (!r2.ok) throw new Error('Detalles HTTP ' + r2.status);      
       
       // Generar y descargar comprobante (archivo descargable)
